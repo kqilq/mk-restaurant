@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>喺旺角食咩好</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        background: #f5f0eb;
+        color: #2c2c2c;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .container {
+        flex: 1;
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 2rem 1.25rem;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2rem;
+      }
+
+      header {
+        text-align: center;
+      }
+
+      header h1 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+      }
+
+      header p {
+        color: #666;
+        font-size: 0.95rem;
+      }
+
+      #pick-btn {
+        background: #e53935;
+        color: #fff;
+        border: none;
+        border-radius: 999px;
+        padding: 1rem 2.5rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        min-width: 200px;
+        min-height: 52px;
+        transition: background 0.2s, transform 0.1s;
+        box-shadow: 0 4px 14px rgba(229, 57, 53, 0.35);
+      }
+
+      #pick-btn:hover:not(:disabled) {
+        background: #c62828;
+      }
+
+      #pick-btn:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      #pick-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      #result-area {
+        width: 100%;
+        min-height: 140px;
+      }
+
+      .placeholder {
+        text-align: center;
+        color: #888;
+        padding: 2rem 1rem;
+        font-size: 0.95rem;
+      }
+
+      .card {
+        background: #fff;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        animation: fadeIn 0.35s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .card h2 {
+        font-size: 1.25rem;
+        margin-bottom: 0.75rem;
+        line-height: 1.4;
+      }
+
+      .card .rating {
+        font-size: 1rem;
+        color: #e53935;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+
+      .card .address {
+        font-size: 0.95rem;
+        color: #555;
+        line-height: 1.5;
+      }
+
+      .message {
+        text-align: center;
+        padding: 2rem 1rem;
+        color: #666;
+        font-size: 0.95rem;
+      }
+
+      .message.error {
+        color: #c0392b;
+      }
+
+      footer {
+        text-align: center;
+        padding: 1rem;
+        font-size: 0.8rem;
+        color: #999;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>🍜 喺旺角食咩好</h1>
+        <p>旺角餐廳 · 一鍵決定</p>
+      </header>
+
+      <button type="button" id="pick-btn">今天吃什麼？</button>
+
+      <div id="result-area">
+        <p class="placeholder">撳掣，話咗去邊食！</p>
+      </div>
+    </div>
+
+    <footer>資料來源 · 僅供參考</footer>
+
+    <script>
+      const pickBtn = document.getElementById('pick-btn');
+      const resultArea = document.getElementById('result-area');
+
+      function showMessage(text, isError = false) {
+        resultArea.innerHTML = `<p class="message${isError ? ' error' : ''}">${text}</p>`;
+      }
+
+      function showCard(restaurant) {
+        const rating =
+          restaurant.rating != null ? `⭐ ${Number(restaurant.rating).toFixed(1)}` : '⭐ —';
+        resultArea.innerHTML = `
+          <div class="card">
+            <h2>${escapeHtml(restaurant.name)}</h2>
+            <p class="rating">${rating}</p>
+            <p class="address">📍 ${escapeHtml(restaurant.address)}</p>
+          </div>
+        `;
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function pickRandom(items) {
+        return items[Math.floor(Math.random() * items.length)];
+      }
+
+      pickBtn.addEventListener('click', async () => {
+        pickBtn.disabled = true;
+        showMessage('揀緊…');
+
+        try {
+          const response = await fetch('/.netlify/functions/getRestaurants');
+          if (!response.ok) {
+            throw new Error('連線失敗');
+          }
+
+          const restaurants = await response.json();
+          if (!Array.isArray(restaurants) || restaurants.length === 0) {
+            showMessage('暫無旺角餐廳資料，請稍後再試');
+            return;
+          }
+
+          showCard(pickRandom(restaurants));
+        } catch {
+          showMessage('連線失敗，請檢查網路後重試', true);
+        } finally {
+          pickBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

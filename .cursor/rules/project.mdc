@@ -1,0 +1,52 @@
+---
+description: 喺旺角食咩好專案核心規則（PRD、安全、部署、變更紀錄）
+alwaysApply: true
+---
+
+# 喺旺角食咩好 — 專案規則
+
+## 1. 任務前先讀文件
+
+每次開始任務前，先閱讀根目錄的 `PRD.md` 與 `CHANGELOG.md`，確認範圍與目前進度後再動手。
+
+## 2. 不超出 PRD 範圍
+
+功能若超出 `PRD.md` 定義的 In Scope，**先詢問使用者**，不要自作主張擴充或改需求。
+
+## 3. 金鑰與環境變數
+
+- 所有 API 金鑰、Token、Supabase key 等**一律走 `.env`**，禁止寫死在程式碼或提交至 Git。
+- 確保 `.gitignore` 包含 `.env`（及 `.env.local` 等變體）。
+
+```bash
+# .gitignore 必須包含
+.env
+.env.*
+!.env.example
+```
+
+## 4. Netlify 函式限制
+
+部署到 **Netlify** 的 serverless / edge 函式：
+
+- **只能使用 Node 內建 `fetch`** 發 HTTP 請求
+- **禁止 `import` 任何外部 npm 套件**（含 axios、node-fetch 等）
+
+```javascript
+// ✅ GOOD
+const res = await fetch(url, { headers: { Authorization: `Bearer ${process.env.TOKEN}` } });
+
+// ❌ BAD
+import axios from 'axios';
+import fetch from 'node-fetch';
+```
+
+## 5. 變更紀錄
+
+每完成一個開發階段（對應 `PRD.md` 里程碑或使用者交辦的階段），在 `CHANGELOG.md` **append 一行**，格式建議：
+
+```markdown
+- YYYY-MM-DD：簡述本階段完成內容
+```
+
+若 `CHANGELOG.md` 尚不存在，先建立檔案並加上標題 `# Changelog` 再 append。
